@@ -1,0 +1,2 @@
+V	271127205727Z		1000	unknown	/C=MD/ST=Chisinau/O=UTM FCIM/OU=FAF-243/CN=\xC3\x88\xC2\x98oimu Ionu\xC3\x88\xC2\x9B/emailAddress=ionut.soimu@isa.utm.md
+R	271127205727Z	261127205727Z	1001	unknown	/C=MD/ST=Chisinau/O=UTM FCIM/OU=FAF-243/CN=Alice Smith/emailAddress=alice@faf.utm.md
