@@ -1,0 +1,554 @@
+\documentclass{labreport}
+
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{pifont}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{combelow}
+\usepackage{url}
+
+% Adjust headheight for fancyhdr
+\setlength{\headheight}{16pt}
+\addtolength{\topmargin}{-1pt}
+
+% Colors matching lab1/lab3 style
+\definecolor{codebg}{RGB}{248, 249, 251}
+\definecolor{codeborder}{RGB}{218, 222, 229}
+\definecolor{linkcolor}{RGB}{20, 60, 120}
+
+% Hyperref setup with subtle link colors
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkcolor,
+    filecolor=linkcolor,
+    urlcolor=linkcolor,
+    citecolor=linkcolor
+}
+
+% Code and terminal listings
+\lstdefinestyle{bash}{
+    basicstyle=\ttfamily\footnotesize,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    framerule=0.5pt,
+    rulecolor=\color{codeborder},
+    breaklines=true,
+    breakatwhitespace=false,
+    showstringspaces=false,
+    keepspaces=true,
+    columns=flexible,
+    numbers=none,
+    xleftmargin=3pt,
+    xrightmargin=3pt,
+    framesep=4pt
+}
+
+\lstdefinestyle{python}{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    framerule=0.5pt,
+    rulecolor=\color{codeborder},
+    keywordstyle=\color{blue!85!black}\bfseries,
+    commentstyle=\color{gray!80!black}\itshape,
+    stringstyle=\color{teal!80!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray!80!black},
+    numbersep=8pt,
+    breaklines=true,
+    breakatwhitespace=false,
+    showstringspaces=false,
+    keepspaces=true,
+    columns=flexible,
+    tabsize=4,
+    xleftmargin=14pt,
+    xrightmargin=3pt,
+    framesep=4pt
+}
+
+% Literate mappings for listings
+\lstset{
+    extendedchars=true,
+    literate=
+        {Ă}{{\v{A}}}{1}
+        {ă}{{\v{a}}}{1}
+        {Â}{{\^A}}{1}
+        {â}{{\^a}}{1}
+        {Î}{{\^I}}{1}
+        {î}{{\^i}}{1}
+        {Ș}{{\cb{S}}}{1}
+        {ș}{{\cb{s}}}{1}
+        {Ț}{{\cb{T}}}{1}
+        {ț}{{\cb{t}}}{1}
+}
+
+% Section styling matching lab1/lab3
+\titleformat{\section}
+  {\large\bfseries}{\thesection}{0.8em}{}[\vspace{1pt}\hrule height 0.5pt]
+\titleformat{\subsection}
+  {\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}
+  {\small\bfseries}{\thesubsubsection}{0.8em}{}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\labtitle
+    {4}
+    {DES Block Cipher: Final Block Determination (Task 2.11)}
+    {st. gr. FAF-243}
+    {Șoimu Ionuț}
+    {asist. univ.\\[0.15cm] Zaica Maia}
+
+\tableofcontents
+\newpage
+\hypersetup{pageanchor=true}
+\setcounter{page}{1}
+
+% ==============================================================================
+\section{Introduction and Objectives}
+
+Symmetric block ciphers transform fixed-size plaintext blocks into ciphertext blocks of identical length using a secret key. In the Data Encryption Standard (DES), defined by NIST FIPS PUB 46-3, a 64-bit plaintext block is processed through 16 iterative Feistel rounds, yielding two 32-bit registers: $L_{16}$ (the left half) and $R_{16}$ (the right half). The terminal stage of the cipher requires recombining these registers and applying the Inverse Initial Permutation ($IP^{-1}$, also known as the Final Permutation) to produce the resulting 64-bit ciphertext block.
+
+In accordance with the laboratory guidelines (\textit{Lucrare de laborator nr. 4. Cifruri bloc. Algoritmul DES}), each student is assigned a specific task determined by their class roll number $n$ using the modular formula:
+\begin{equation}
+    \text{nr\_sarcina} = n \pmod{11}.
+\end{equation}
+For student number $n = 22$, the residue evaluates to $22 \pmod{11} = 0$, which corresponds to \textbf{Task 2.11}:
+\begin{quote}
+    \textit{"2.11. La criptarea unui bloc în cifrul DES s-a obținut:
+    $L_{16} = \dots$ (32 biți), $R_{16} = \dots$ (32 biți).
+    Să se determine blocul criptat al mesajului reprezentat hexazecimal.
+    Pentru fiecare sarcină să fie afișate la ecran tabelele utilizate și toți pașii intermediari. Datele de intrare să fie posibil de introdus de utilizator sau de generat în mod aleatoriu."}
+\end{quote}
+
+This laboratory work focuses specifically on implementing and analyzing this terminal stage of the DES algorithm.
+
+The primary objectives of this work are:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Analyze the terminal stage of the DES algorithm}, understanding the mathematical structure and necessity of the preoutput register recombination.
+    \item \textbf{Understand the Feistel involution property}, specifically why FIPS PUB 46-3 concatenates the final round registers as $R_{16} \parallel L_{16}$ (canceling the 16th round swap) to ensure symmetric decodability.
+    \item \textbf{Implement the Inverse Initial Permutation ($IP^{-1}$ / Final Permutation)} table and mapping algorithm, projecting the 64-bit preoutput block onto the final 64-bit ciphertext block.
+    \item \textbf{Provide detailed, transparent step-by-step reporting}, including:
+    \begin{itemize}[noitemsep]
+        \item Displaying Table $IP^{-1}$ ($8 \times 8$ matrix).
+        \item Displaying $L_{16}$ and $R_{16}$ in both hexadecimal and binary notations.
+        \item Explicitly tracing the origin of each ciphertext bit from either $R_{16}$ or $L_{16}$.
+        \item Formatting the final 64-bit block in binary and uppercase hexadecimal representations.
+    \end{itemize}
+    \item \textbf{Support flexible input modes}: manual user entry in hexadecimal (8 characters) or binary (32 characters), as well as cryptographically secure pseudo-random generation.
+    \item \textbf{Enforce robust input validation}, diagnosing and rejecting invalid bit lengths or malformed characters with clear error messages.
+\end{enumerate}
+
+% ==============================================================================
+\section{Short Theory}
+
+\subsection{Overview and Workflow of the DES Algorithm}
+
+The Data Encryption Standard (DES), standardized by NIST in FIPS PUB 46-3, is a symmetric-key block cipher that encrypts 64-bit plaintext blocks under the control of a 64-bit key. It is built upon a 16-round balanced Feistel network, embodying Shannon's fundamental cryptographic principles of \textit{confusion} (obscuring the relationship between the key and ciphertext) and \textit{diffusion} (spreading the influence of individual plaintext and key bits across the entire ciphertext).
+
+\subsubsection{General Architecture and Key Characteristics}
+\begin{itemize}[leftmargin=*, noitemsep, topsep=2pt]
+    \item \textbf{Block Length:} 64 bits ($8$ bytes), processed as a single entity throughout the cipher.
+    \item \textbf{Key Length:} 64 bits total, comprising 56 cryptographically active key bits and 8 odd-parity check bits located at positions $8, 16, 24, 32, 40, 48, 56, 64$.
+    \item \textbf{Iterative Structure:} 16 identical Feistel rounds, each employing an independently derived 48-bit subkey $K_i$.
+    \item \textbf{Symmetric Decryption:} Encryption and decryption execute the identical algorithm; decryption simply applies the 16 round subkeys in reverse chronological order ($K_{16}, K_{15}, \dots, K_1$).
+\end{itemize}
+
+\subsubsection{High-Level Encryption Workflow}
+The DES encryption procedure consists of three principal phases:
+\begin{enumerate}[leftmargin=*, noitemsep, topsep=2pt]
+    \item \textbf{Initial Permutation ($IP$):} The 64-bit plaintext block $M$ is bitwise transposed according to the fixed permutation matrix $IP$, yielding $IP(M)$. This permuted block is then split into two 32-bit registers:
+    \begin{equation}
+        (L_0, R_0) = \text{Split}(IP(M)), \quad |L_0| = 32, \; |R_0| = 32.
+    \end{equation}
+    $IP$ has no cryptographic strength on its own; its primary historical purpose was easing hardware data-bus routing.
+    
+    \item \textbf{Sixteen Iterative Feistel Rounds:} For each round $i = 1, 2, \dots, 16$, the registers evolve according to:
+    \begin{align}
+        L_i &= R_{i-1}, \\
+        R_i &= L_{i-1} \oplus f(R_{i-1}, K_i),
+    \end{align}
+    where $f$ denotes the core Feistel round function and $K_i$ is the 48-bit round subkey.
+    
+    \item \textbf{Terminal Recombination and Final Permutation ($IP^{-1}$):} After the 16th round, the outputs $L_{16}$ and $R_{16}$ are recombined in reversed order ($R_{16} \parallel L_{16}$) without the round swap, forming the 64-bit preoutput block. Finally, the Inverse Initial Permutation ($IP^{-1}$) is applied to produce the 64-bit ciphertext block $C$.
+\end{enumerate}
+
+\subsubsection[The Feistel Round Function f(R, K)]{The Feistel Round Function $f(R_{i-1}, K_i)$}
+The round function $f$ is the non-linear cryptographic engine of DES. It accepts the 32-bit right half $R_{i-1}$ and the 48-bit subkey $K_i$, producing a 32-bit output through four sequential steps:
+\begin{enumerate}[leftmargin=*, noitemsep, topsep=2pt]
+    \item \textbf{Expansion Permutation ($E$):} $R_{i-1}$ is expanded from 32 bits to 48 bits using Table $E$. Sixteen bits are replicated such that each 4-bit nibble shares boundary bits with adjacent nibbles. This expansion enables key addition and ensures avalanche propagation.
+    \item \textbf{Subkey Mixing ($\oplus$):} The 48-bit expanded output is XORed bitwise with the round subkey $K_i$:
+    \begin{equation}
+        A = E(R_{i-1}) \oplus K_i, \quad |A| = 48 \text{ bits}.
+    \end{equation}
+    \item \textbf{S-Box Substitution ($S_1 \dots S_8$):} The 48-bit block $A$ is partitioned into eight 6-bit vectors $B_1, B_2, \dots, B_8$. Each vector $B_j = (b_1, b_2, b_3, b_4, b_5, b_6)$ is fed into a distinct non-linear substitution box $S_j$:
+    \begin{itemize}[noitemsep]
+        \item The outer bits $r = (b_1 b_6)_2 \in \{0, 1, 2, 3\}$ index the row of table $S_j$.
+        \item The inner bits $c = (b_2 b_3 b_4 b_5)_2 \in \{0, 1, \dots, 15\}$ index the column of table $S_j$.
+    \end{itemize}
+    The looked-up 4-bit value $S_j(B_j)$ replaces the 6-bit input, compressing 48 bits down to 32 bits. The S-boxes represent the \textbf{sole non-linear component} of DES, providing resilience against linear and differential cryptanalysis.
+    \item \textbf{Permutation ($P$):} The 32-bit concatenated S-box output is permuted by Table $P$. This bit shuffle distributes the bits of each S-box output across multiple distinct S-box inputs in the subsequent round, accelerating diffusion.
+\end{enumerate}
+
+\subsubsection{The Key Schedule (Subkey Generation)}
+To supply each of the 16 rounds with an independent 48-bit subkey $K_i$, the key schedule processes the 64-bit master key $K$:
+\begin{enumerate}[leftmargin=*, noitemsep, topsep=2pt]
+    \item \textbf{Permuted Choice 1 ($PC-1$):} The 8 parity bits are stripped, and the remaining 56 bits are permuted and partitioned into two 28-bit halves, $C_0$ and $D_0$.
+    \item \textbf{Circular Left Shifts:} For round $i \in \{1, \dots, 16\}$, both halves undergo a circular left shift (by 1 bit in rounds 1, 2, 9, 16; and by 2 bits in all other rounds):
+    \begin{equation}
+        C_i = \text{RotL}_{s_i}(C_{i-1}), \quad D_i = \text{RotL}_{s_i}(D_{i-1}), \quad s_i \in \{1, 2\}.
+    \end{equation}
+    \item \textbf{Permuted Choice 2 ($PC-2$):} The concatenated 56-bit register $C_i \parallel D_i$ is compressed and permuted through Table $PC-2$, selecting 48 bits to form the round subkey $K_i$.
+\end{enumerate}
+
+\subsection{The Terminal Stage of DES and Preoutput Formation}
+
+Following the 16th round of Feistel transformations, the cipher state consists of the two 32-bit registers $L_{16}$ and $R_{16}$ (the starting point for Task 2.11). In each of rounds 1 through 15, the left half receives the old right half, while the right half receives the output of the XOR operation. If this exact pattern were applied at round 16, the registers would be swapped.
+
+However, according to the FIPS PUB 46-3 specification, the two 32-bit outputs of the 16th round, $L_{16}$ and $R_{16}$, are recombined without an additional exchange, forming the \textbf{preoutput block}:
+\begin{equation}
+    \text{Preoutput} = R_{16} \parallel L_{16}.
+\end{equation}
+In this 64-bit vector, $R_{16}$ occupies bit positions $1 \dots 32$, and $L_{16}$ occupies bit positions $33 \dots 64$:
+\begin{equation}
+    x_k =
+    \begin{cases}
+        R_{16}[k], & \text{for } 1 \le k \le 32, \\
+        L_{16}[k - 32], & \text{for } 33 \le k \le 64.
+    \end{cases}
+\end{equation}
+
+\subsubsection{The Feistel Involution Property}
+This preoutput arrangement is essential for the reversibility of the Feistel architecture. When the ciphertext block is decrypted, it is passed through $IP$, which splits it into $(L_0^{\text{dec}}, R_0^{\text{dec}}) = (R_{16}, L_{16})$. Applying the round transformations in reverse subkey order ($K_{16}, K_{15}, \dots, K_1$) unwinds each round identically. Thus, the preoutput swap allows the exact same physical circuitry and code logic to perform both encryption and decryption without needing inverse round functions.
+
+\subsection[The Inverse Initial Permutation (Table IP-1)]{The Inverse Initial Permutation (Table $\text{IP}^{-1}$)}
+
+The final operation performed on the preoutput block is the \textbf{Inverse Initial Permutation ($IP^{-1}$)}, also known as the \textbf{Final Permutation ($FP$)}. Table~\ref{tab:ip_inv} defines this fixed permutation matrix.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\caption{Inverse Initial Permutation Table ($IP^{-1}$, FIPS PUB 46-3).}
+\label{tab:ip_inv}
+\begin{tabular}{cccccccc}
+\toprule
+40 & 8  & 48 & 16 & 56 & 24 & 64 & 32 \\
+39 & 7  & 47 & 15 & 55 & 23 & 63 & 31 \\
+38 & 6  & 46 & 14 & 54 & 22 & 62 & 30 \\
+37 & 5  & 45 & 13 & 53 & 21 & 61 & 29 \\
+36 & 4  & 44 & 12 & 52 & 20 & 60 & 28 \\
+35 & 3  & 43 & 11 & 51 & 19 & 59 & 27 \\
+34 & 2  & 42 & 10 & 50 & 18 & 58 & 26 \\
+33 & 1  & 41 & 9  & 49 & 17 & 57 & 25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Let $X = (x_1, x_2, \dots, x_{64}) = R_{16} \parallel L_{16}$ denote the 64-bit preoutput vector. The resulting ciphertext block $C = (c_1, c_2, \dots, c_{64})$ is computed as:
+\begin{equation}
+    c_k = x_{IP^{-1}[k]}, \quad \forall\, k \in \{1, 2, \dots, 64\}.
+\end{equation}
+
+Since the preoutput block is composed of $R_{16}$ and $L_{16}$, each output bit $c_k$ is directly selected from one of the two registers:
+\begin{equation}
+    c_k =
+    \begin{cases}
+        R_{16}[IP^{-1}[k]], & \text{if } IP^{-1}[k] \le 32, \\
+        L_{16}[IP^{-1}[k] - 32], & \text{if } IP^{-1}[k] > 32.
+    \end{cases}
+\end{equation}
+
+Examining the structure of Table~\ref{tab:ip_inv} reveals an alternating pattern:
+\begin{itemize}[noitemsep, topsep=2pt]
+    \item Odd columns (columns 1, 3, 5, 7) contain entries $> 32$, selecting bits exclusively from $L_{16}$.
+    \item Even columns (columns 2, 4, 6, 8) contain entries $\le 32$, selecting bits exclusively from $R_{16}$.
+\end{itemize}
+Consequently, within each 8-bit byte of the final ciphertext, exactly 4 bits originate from $L_{16}$ and exactly 4 bits originate from $R_{16}$, interleaving the two registers.
+
+% ==============================================================================
+\section{Implementation Details}
+
+\subsection{Architecture Overview}
+
+The implementation was constructed in Python with a modular structure designed specifically around Task 2.11 in \texttt{lab4/}:
+\begin{itemize}[noitemsep, topsep=2pt]
+    \item \texttt{des\_tables.py}: Canonical FIPS PUB 46-3 definition of Table $IP^{-1}$ and matrix formatting utilities.
+    \item \texttt{des\_core.py}: Low-level bit permutations, 32-bit register parsing and validation (hex and binary), and pseudo-random bit generation.
+    \item \texttt{des\_task2\_11.py}: Execution of Task 2.11: preoutput block formation ($R_{16} \parallel L_{16}$), application of $IP^{-1}$, bit-by-bit origin tracking, and structured terminal reporting.
+    \item \texttt{main.py}: Interactive CLI entry point and argument parsing supporting manual entry, random generation, and test vector execution.
+\end{itemize}
+
+\subsection{Code Fragments and Explanations}
+
+\subsubsection[Table IP-1 Definition and Matrix Formatter]{Table $\text{IP}^{-1}$ Definition and Matrix Formatter}
+The $IP^{-1}$ permutation is declared in \texttt{des\_tables.py}:
+
+\begin{lstlisting}[style=python]
+IP_INV: List[int] = [
+    40,  8, 48, 16, 56, 24, 64, 32,
+    39,  7, 47, 15, 55, 23, 63, 31,
+    38,  6, 46, 14, 54, 22, 62, 30,
+    37,  5, 45, 13, 53, 21, 61, 29,
+    36,  4, 44, 12, 52, 20, 60, 28,
+    35,  3, 43, 11, 51, 19, 59, 27,
+    34,  2, 42, 10, 50, 18, 58, 26,
+    33,  1, 41,  9, 49, 17, 57, 25,
+]
+
+def format_permutation_table(table: List[int], cols: int = 8, title: str = "") -> str:
+    header = f"=== {title} ===\n" if title else ""
+    rows = []
+    for i in range(0, len(table), cols):
+        row = table[i : i + cols]
+        rows.append("  " + "  ".join(f"{val:>2}" for val in row))
+    return header + "\n".join(rows)
+\end{lstlisting}
+\textbf{Comment:} The 1-indexed values directly implement the standard permutation. The formatter renders the table as an $8 \times 8$ matrix matching the lab manual display requirements.
+
+\subsubsection{Strict 32-Bit Register Input Validation}
+User input for $L_{16}$ and $R_{16}$ must accept both hexadecimal and binary formats while rejecting malformed inputs:
+
+\begin{lstlisting}[style=python]
+def parse_32bit_input(raw_input: str) -> Tuple[bool, Optional[str], List[int]]:
+    cleaned = "".join(raw_input.split())
+    if len(cleaned) == 8:
+        return hex_to_bits(cleaned, 32)
+    elif len(cleaned) == 32 and all(c in "01" for c in cleaned):
+        return bin_to_bits(cleaned, 32)
+    elif len(cleaned) == 32:
+        return False, "Error: 32-character input must contain binary digits (0 or 1).", []
+    else:
+        return (
+            False,
+            f"Error: Input must be either 8 hex characters or 32 binary digits (received {len(cleaned)} chars).",
+            [],
+        )
+\end{lstlisting}
+\textbf{Comment:} Spaces are stripped automatically. Inputs with incorrect length or illegal characters are detected and rejected with specific diagnostics.
+
+\subsubsection{Task 2.11 Core Execution and Bit Tracing}
+The primary transformation and step logging are implemented in \texttt{des\_task2\_11.py}:
+
+\begin{lstlisting}[style=python]
+def execute_task2_11(l16_bits: List[int], r16_bits: List[int]) -> Dict[str, Any]:
+    assert len(l16_bits) == 32 and len(r16_bits) == 32
+
+    # Preoutput block: R16 (bits 1..32) || L16 (bits 33..64)
+    preoutput_bits = r16_bits + l16_bits
+
+    # Final Permutation IP^-1
+    cipher_bits = permute(preoutput_bits, IP_INV)
+    cipher_hex = bits_to_hex(cipher_bits)
+
+    # Detailed mapping trace for all 64 bits
+    bit_steps = []
+    for out_idx, src_pos in enumerate(IP_INV):
+        bit_val = preoutput_bits[src_pos - 1]
+        src_origin = f"R16[{src_pos:>2}]" if src_pos <= 32 else f"L16[{src_pos - 32:>2}]"
+        bit_steps.append({
+            "out_bit": out_idx + 1,
+            "src_table_pos": src_pos,
+            "src_origin": src_origin,
+            "bit_val": bit_val,
+        })
+
+    return {
+        "L16_bits": l16_bits, "L16_hex": bits_to_hex(l16_bits),
+        "R16_bits": r16_bits, "R16_hex": bits_to_hex(r16_bits),
+        "preoutput_bits": preoutput_bits, "preoutput_hex": bits_to_hex(preoutput_bits),
+        "cipher_bits": cipher_bits, "cipher_hex": cipher_hex,
+        "bit_steps": bit_steps,
+    }
+\end{lstlisting}
+\textbf{Comment:} Preoutput concatenation is performed linearly in $O(1)$ time, and the $IP^{-1}$ bit mapping records the origin register and position for every output bit.
+
+% ==============================================================================
+\section{Results and Demonstration}
+
+\subsection{Task 2.11 Execution: Standard NIST FIPS 46-3 Test Vector}
+
+To verify the mathematical accuracy of the implementation, we use the standard NIST test vector from FIPS PUB 46-3:
+\begin{itemize}[noitemsep]
+    \item Input Round 16 Register $L_{16}$: \texttt{0x43423234}
+    \item Input Round 16 Register $R_{16}$: \texttt{0x0A4CD995}
+    \item Expected Final Ciphertext Block: \texttt{0x85E813540F0AB405}
+\end{itemize}
+
+\subsubsection{Step 1: Input Register Inspection}
+The input 32-bit registers are:
+\begin{itemize}[noitemsep]
+    \item $L_{16}$: \texttt{0x43423234} $\implies$ \texttt{01000011 01000010 00110010 00110100}
+    \item $R_{16}$: \texttt{0x0A4CD995} $\implies$ \texttt{00001010 01001100 11011001 10010101}
+\end{itemize}
+
+\subsubsection{Step 2: Preoutput Block Assembly}
+Concatenating $R_{16}$ (bits $1 \dots 32$) and $L_{16}$ (bits $33 \dots 64$):
+\begin{center}
+    $\text{Preoutput} = R_{16} \parallel L_{16} = \texttt{0x0A4CD99543423234}$ \\
+    \texttt{00001010 01001100 11011001 10010101 01000011 01000010 00110010 00110100}
+\end{center}
+
+\subsubsection[Step 3: Bit-by-Bit Permutation Trace under IP-1]{Step 3: Bit-by-Bit Permutation Trace under $\text{IP}^{-1}$}
+Table~\ref{tab:bit_trace} documents the bit-by-bit origin tracking for each byte of the resulting ciphertext block.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Task 2.11: Bit-by-bit mapping trace through Table $IP^{-1}$.}
+\label{tab:bit_trace}
+\begin{tabular}{cccccc|cccccc}
+\toprule
+\textbf{Byte} & \textbf{Out Bit} & \textbf{$IP^{-1}$ Pos} & \textbf{Register} & \textbf{Reg Bit} & \textbf{Val} &
+\textbf{Byte} & \textbf{Out Bit} & \textbf{$IP^{-1}$ Pos} & \textbf{Register} & \textbf{Reg Bit} & \textbf{Val} \\
+\midrule
+1 & 1 & 40 & $L_{16}$ & 8  & 1 & 5 & 33 & 36 & $L_{16}$ & 4  & 0 \\
+1 & 2 & 8  & $R_{16}$ & 8  & 0 & 5 & 34 & 4  & $R_{16}$ & 4  & 0 \\
+1 & 3 & 48 & $L_{16}$ & 16 & 0 & 5 & 35 & 44 & $L_{16}$ & 12 & 0 \\
+1 & 4 & 16 & $R_{16}$ & 16 & 0 & 5 & 36 & 12 & $R_{16}$ & 12 & 0 \\
+1 & 5 & 56 & $L_{16}$ & 24 & 0 & 5 & 37 & 52 & $L_{16}$ & 20 & 1 \\
+1 & 6 & 24 & $R_{16}$ & 24 & 1 & 5 & 38 & 20 & $R_{16}$ & 20 & 1 \\
+1 & 7 & 64 & $L_{16}$ & 32 & 0 & 5 & 39 & 60 & $L_{16}$ & 28 & 1 \\
+1 & 8 & 32 & $R_{16}$ & 32 & 1 & 5 & 40 & 28 & $R_{16}$ & 28 & 1 \\
+\multicolumn{6}{c|}{\textbf{Byte 1 Binary:} \texttt{10000101} $\implies$ \textbf{Hex: 0x85}} &
+\multicolumn{6}{c}{\textbf{Byte 5 Binary:} \texttt{00001111} $\implies$ \textbf{Hex: 0x0F}} \\
+\midrule
+2 & 9  & 39 & $L_{16}$ & 7  & 1 & 6 & 41 & 35 & $L_{16}$ & 3  & 0 \\
+2 & 10 & 7  & $R_{16}$ & 7  & 1 & 6 & 42 & 3  & $R_{16}$ & 3  & 0 \\
+2 & 11 & 47 & $L_{16}$ & 15 & 1 & 6 & 43 & 43 & $L_{16}$ & 11 & 0 \\
+2 & 12 & 15 & $R_{16}$ & 15 & 0 & 6 & 44 & 11 & $R_{16}$ & 11 & 0 \\
+2 & 13 & 55 & $L_{16}$ & 23 & 1 & 6 & 45 & 51 & $L_{16}$ & 19 & 1 \\
+2 & 14 & 23 & $R_{16}$ & 23 & 0 & 6 & 46 & 19 & $R_{16}$ & 19 & 0 \\
+2 & 15 & 63 & $L_{16}$ & 31 & 0 & 6 & 47 & 59 & $L_{16}$ & 27 & 1 \\
+2 & 16 & 31 & $R_{16}$ & 31 & 0 & 6 & 48 & 27 & $R_{16}$ & 27 & 0 \\
+\multicolumn{6}{c|}{\textbf{Byte 2 Binary:} \texttt{11101000} $\implies$ \textbf{Hex: 0xE8}} &
+\multicolumn{6}{c}{\textbf{Byte 6 Binary:} \texttt{00001010} $\implies$ \textbf{Hex: 0x0A}} \\
+\midrule
+3 & 17 & 38 & $L_{16}$ & 6  & 0 & 7 & 49 & 34 & $L_{16}$ & 2  & 1 \\
+3 & 18 & 6  & $R_{16}$ & 6  & 0 & 7 & 50 & 2  & $R_{16}$ & 2  & 0 \\
+3 & 19 & 46 & $L_{16}$ & 14 & 0 & 7 & 51 & 42 & $L_{16}$ & 10 & 1 \\
+3 & 20 & 14 & $R_{16}$ & 14 & 1 & 7 & 52 & 10 & $R_{16}$ & 10 & 1 \\
+3 & 21 & 54 & $L_{16}$ & 22 & 0 & 7 & 53 & 50 & $L_{16}$ & 18 & 0 \\
+3 & 22 & 22 & $R_{16}$ & 22 & 0 & 7 & 54 & 18 & $R_{16}$ & 18 & 1 \\
+3 & 23 & 62 & $L_{16}$ & 30 & 1 & 7 & 55 & 58 & $L_{16}$ & 26 & 0 \\
+3 & 24 & 30 & $R_{16}$ & 30 & 1 & 7 & 56 & 26 & $R_{16}$ & 26 & 0 \\
+\multicolumn{6}{c|}{\textbf{Byte 3 Binary:} \texttt{00010011} $\implies$ \textbf{Hex: 0x13}} &
+\multicolumn{6}{c}{\textbf{Byte 7 Binary:} \texttt{10110100} $\implies$ \textbf{Hex: 0xB4}} \\
+\midrule
+4 & 25 & 37 & $L_{16}$ & 5  & 0 & 8 & 57 & 33 & $L_{16}$ & 1  & 0 \\
+4 & 26 & 5  & $R_{16}$ & 5  & 1 & 8 & 58 & 1  & $R_{16}$ & 1  & 0 \\
+4 & 27 & 45 & $L_{16}$ & 13 & 0 & 8 & 59 & 41 & $L_{16}$ & 9  & 0 \\
+4 & 28 & 13 & $R_{16}$ & 13 & 1 & 8 & 60 & 9  & $R_{16}$ & 9  & 0 \\
+4 & 29 & 53 & $L_{16}$ & 21 & 0 & 8 & 61 & 49 & $L_{16}$ & 17 & 0 \\
+4 & 30 & 21 & $R_{16}$ & 21 & 1 & 8 & 62 & 17 & $R_{16}$ & 17 & 1 \\
+4 & 31 & 61 & $L_{16}$ & 29 & 0 & 8 & 63 & 57 & $L_{16}$ & 25 & 0 \\
+4 & 32 & 29 & $R_{16}$ & 29 & 0 & 8 & 64 & 25 & $R_{16}$ & 25 & 1 \\
+\multicolumn{6}{c|}{\textbf{Byte 4 Binary:} \texttt{01010100} $\implies$ \textbf{Hex: 0x54}} &
+\multicolumn{6}{c}{\textbf{Byte 8 Binary:} \texttt{00000101} $\implies$ \textbf{Hex: 0x05}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Step 4: Final Ciphertext Block Output}
+The resulting 64-bit ciphertext block is:
+\begin{center}
+    \textbf{Binary:} \texttt{10000101 11101000 00010011 01010100 00001111 00001010 10110100 00000101} \\
+    \textbf{Hexadecimal:} \texttt{\textbf{0x85E813540F0AB405}} (\texttt{85 E8 13 54 0F 0A B4 05})
+\end{center}
+This confirms exact mathematical compliance with the FIPS PUB 46-3 standard.
+
+\subsection{Random Input Generation Demonstration}
+
+Executing \texttt{python3 main.py --random} generates two cryptographically random 32-bit registers and computes the corresponding ciphertext block:
+
+\begin{lstlisting}[style=bash]
+[STEP 1] INPUT REGISTERS FROM ROUND 16:
+  L16 (Hex)   : 0xA217184C
+  L16 (Binary): 10100010 00010111 00011000 01001100
+  R16 (Hex)   : 0xD146CE24
+  R16 (Binary): 11010001 01000110 11001110 00100100
+
+[STEP 2] PREOUTPUT BLOCK FORMATION (R16 || L16):
+  Preoutput (Hex)   : 0xD146CE24A217184C
+  Preoutput (Binary): 11010001 01000110 11001110 00100100 10100010 00010111 00011000 01001100
+
+[STEP 5] FINAL ENCRYPTED MESSAGE BLOCK:
+  Ciphertext (Binary) : 01100000 10110100 00110111 00001110 01101000 10000001 01010110 11000100
+  Ciphertext (Hex raw): 60B4370E688156C4
+  Ciphertext (Hex fmt): 0x60B4370E688156C4 (60 B4 37 0E 68 81 56 C4)
+\end{lstlisting}
+
+\subsection{Error Handling and Input Validation}
+
+The implementation validates register inputs and reports informative diagnostics:
+\begin{itemize}[noitemsep, topsep=2pt]
+    \item \textbf{Invalid Register Length:} Passing \texttt{"--l16 4342"} (4 characters instead of 8):
+\begin{lstlisting}[style=bash]
+L16 error: Error: Input must be either 8 hex characters or 32 binary digits (received 4 chars).
+\end{lstlisting}
+    \item \textbf{Illegal Characters:} Entering non-hexadecimal symbols \texttt{"--l16 4342ZZZZ"}:
+\begin{lstlisting}[style=bash]
+L16 error: Error: Invalid hexadecimal input '4342ZZZZ'.
+\end{lstlisting}
+    \item \textbf{Binary Mode Diagnostics:} 32-digit strings containing non-binary characters trigger a prompt restricting input to \texttt{'0'} and \texttt{'1'}.
+\end{itemize}
+
+\subsection{Interactive CLI Application}
+
+Executing \texttt{python3 main.py} provides an interactive terminal interface matching the course layout:
+
+\begin{lstlisting}[style=bash]
+============================================================
+ LABORATORY WORK NO. 4: DES BLOCK CIPHER (TASK 2.11) 
+ Course: Cryptography & Security | UTM FCIM FAF-243 
+ Author: Șoimu Ionuț | Supervisor: Zaica Maia 
+============================================================
+  1. Task 2.11: Determine Final Ciphertext Block from L16 and R16
+  2. Display Table IP^-1 (Final Permutation)
+  3. Exit
+============================================================
+Enter choice (1-3): 1
+
+--- TASK 2.11: FINAL BLOCK CALCULATION FROM L16 AND R16 ---
+1. Enter custom L16 and R16 (Hex or Binary)
+2. Generate random L16 and R16 (Random 32-bit registers)
+3. Load standard FIPS 46-3 test vector
+4. Display IP^-1 Permutation Table
+5. Return to main menu
+-----------------------------------------------------------
+\end{lstlisting}
+
+% ==============================================================================
+\section{Conclusions}
+\markboth{5\quad Conclusions}{5\quad Conclusions}
+
+Through this laboratory work, I implemented and evaluated the terminal block-formation stage of the Data Encryption Standard (DES), completing all requirements of Task 2.11 assigned to student variant 22 ($22 \pmod{11} = 0 \equiv \text{Task } 2.11$).
+
+The key conclusions drawn from this work are:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Preoutput Structure and Feistel Reversibility:} The concatenation of the round 16 outputs as $R_{16} \parallel L_{16}$ rather than $L_{16} \parallel R_{16}$ is essential to the Feistel cipher's self-inverting property. This deliberate swap cancellation ensures that decryption uses the identical round transformations, requiring only a reversed subkey schedule.
+    \item \textbf{The Final Permutation Table ($IP^{-1}$):} As the mathematical inverse of the Initial Permutation ($IP^{-1} = IP^{-1}$), Table $IP^{-1}$ rearranges the 64 preoutput bits such that each 8-bit byte of ciphertext interleaves 4 bits from $L_{16}$ and 4 bits from $R_{16}$.
+    \item \textbf{Transparency of Intermediate Operations:} Tracing each bit from its origin in either $R_{16}$ or $L_{16}$ confirms exact deterministic agreement with the official NIST FIPS PUB 46-3 test vector ($L_{16} = \texttt{0x43423234}, R_{16} = \texttt{0x0A4CD995} \implies C = \texttt{0x85E813540F0AB405}$).
+    \item \textbf{Input Robustness:} The application correctly parses and validates user inputs across hexadecimal and binary formats, supports random generation, and provides a clean interactive interface.
+\end{enumerate}
+
+% ==============================================================================
+\section{Source Code Repository}
+\markboth{6\quad Source Code Repository}{6\quad Source Code Repository}
+
+The complete source code and report build files are organized in the project repository:
+
+\begin{center}
+    \textbf{GitHub Repository Link:}\\
+    \url{https://github.com/Lucariowu/cslabs/tree/main/lab4}
+\end{center}
+
+\end{document}
