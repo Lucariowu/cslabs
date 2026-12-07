@@ -1,0 +1,45 @@
+\relax 
+\providecommand \babel@aux [2]{\global \let \babel@toc \@gobbletwo }
+\@nameuse{bbl@beforestart}
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\babel@aux{UKenglish}{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction and Laboratory Requirements}{2}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Objectives}{2}{subsection.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Hash Algorithm Selection ($k = 22$)}{2}{subsection.1.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Theoretical Foundations}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Cryptographic Hash Functions and Haval224,4}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}RSA Digital Signature Scheme}{3}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}ElGamal Digital Signature Scheme}{3}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Message $m$ and Hash Computation (\texttt  {Haval224,4})}{3}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Plaintext Message $m$ from Laboratory Work No.~2}{3}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Haval224,4 Digest and Hex-to-Decimal Conversion}{3}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Task 2: RSA Digital Signature ($n \ge 3072$ bits)}{4}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Step-by-Step Execution and Commentary}{4}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 1: Prime Selection ($p_1, q_1$)}{4}{subsection.4.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces 1536-bit RSA primes $p_1$ and $q_1$.}}{4}{lstlisting.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 2: Modulus $n$ and Euler's Totient $\phi (n)$}{4}{lstnumber.1.15}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2}{\ignorespaces 3072-bit RSA modulus $n$.}}{4}{lstlisting.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 3: Public Exponent $e$ and Private Exponent $d$}{4}{lstnumber.2.13}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3}{\ignorespaces Private exponent $d \equiv e^{-1} \pmod  {\phi (n)}$.}}{4}{lstlisting.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 4: Signature Generation ($s_{\text  {RSA}} \equiv h^d \pmod  n$)}{5}{lstnumber.3.14}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {4}{\ignorespaces Computed 3072-bit RSA digital signature $s_{\text  {RSA}}$.}}{5}{lstlisting.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 5: Signature Verification ($h' \equiv s_{\text  {RSA}}^e \pmod  n$)}{5}{lstnumber.4.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Task 3: ElGamal Digital Signature ($p = 2048$-bit, $g = 2$)}{5}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Step-by-Step Execution and Commentary}{5}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 1: Public Domain Parameters ($p, g$)}{5}{subsection.5.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5}{\ignorespaces 2048-bit ElGamal prime $p$ and generator $g = 2$.}}{5}{lstlisting.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 2: Private Key $x$ and Public Key $y$}{6}{lstnumber.5.10}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {6}{\ignorespaces ElGamal private key $x$ and public key $y$.}}{6}{lstlisting.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 3: Ephemeral Nonce $k$ and Inverse $k^{-1} \bmod  (p - 1)$}{6}{lstnumber.6.19}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {7}{\ignorespaces Ephemeral nonce $k$ and its modular inverse modulo $p - 1$.}}{6}{lstlisting.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 4: Signature Generation $(r, s)$}{6}{lstnumber.7.19}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {8}{\ignorespaces ElGamal signature pair $(r, s)$.}}{7}{lstlisting.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 5: Signature Verification ($v_1 \stackrel  {?}{=} v_2$)}{7}{lstnumber.8.19}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {9}{\ignorespaces ElGamal verification comparison ($v_1 = v_2$).}}{7}{lstlisting.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Wolfram Language Source Code (\texttt  {lab6\_wolfram.wl})}{7}{section.6}\protected@file@percent }
+\newlabel{lst:wl}{{10}{8}{Complete Wolfram script (\texttt {lab6\_wolfram.wl})}{lstlisting.10}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {10}{\ignorespaces Complete Wolfram script (\texttt  {lab6\_wolfram.wl}).}}{8}{lstlisting.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusions}{9}{section.7}\protected@file@percent }
+\gdef \@abspage@last{10}

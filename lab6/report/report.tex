@@ -1,0 +1,398 @@
+\documentclass{labreport}
+
+\usepackage[utf8]{inputenc}
+\usepackage[UKenglish]{babel}
+\usepackage{geometry}
+\geometry{a4paper, margin=2cm}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{mathptmx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[T1]{fontenc}
+\usepackage{combelow}
+\usepackage{array}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.97,0.97,0.97}
+
+\lstdefinestyle{wolframstyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    frame=single,
+    rulecolor=\color{codegray!30}
+}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE PAGE
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \textbf{\Large UNIVERSITATEA TEHNICĂ A MOLDOVEI}\\[0.2cm]
+    \textbf{\large FACULTATEA CALCULATOARE, INFORMATICĂ ȘI MICROELECTRONICĂ}\\[0.2cm]
+    \textbf{\large DEPARTAMENTUL INGINERIA SOFTWARE ȘI AUTOMATICĂ}\\[3cm]
+
+    \textbf{\LARGE RAPORT}\\[0.3cm]
+    \textbf{\Large LA CRIPTOGRAFIE ȘI SECURITATE INFORMAȚIONALĂ}\\[0.8cm]
+    \textbf{\LARGE Lucrarea de Laborator Nr. 6}\\[0.4cm]
+    \textbf{\large Tema: Hash Functions and Digital Signatures (RSA \& ElGamal)}\\[4cm]
+
+    \begin{minipage}{0.45\textwidth}
+        \begin{flushleft} \large
+            \emph{A efectuat:}\\
+            studentul gr. \textbf{FAF-243}\\
+            \textbf{Șoimu Ionuț}
+        \end{flushleft}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \begin{flushright} \large
+            \emph{A verificat:}\\
+            asist. univ.\\
+            \textbf{Zaica Maia}
+        \end{flushright}
+    \end{minipage}
+
+    \vfill
+    {\large Chișinău -- 2026}
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{Introduction and Laboratory Requirements}
+
+\subsection{Objectives}
+This laboratory work explores cryptographic hash functions and asymmetric digital signature schemes (RSA and ElGamal) executed step by step using Wolfram Mathematica / Wolfram|Alpha. The primary objectives are:
+\begin{enumerate}[leftmargin=*, noitemsep]
+    \item \textbf{Task 1:} Study the theoretical foundations of cryptographic hash functions and digital signatures from the course materials on ELSE.
+    \item \textbf{Task 2 (RSA Digital Signature):} Generate an RSA keypair with modulus $n \ge 3072$ bits, hash the decrypted message $m$ from Laboratory Work No.~2 using the assigned hash algorithm, sign the decimal hash representation, and verify the signature.
+    \item \textbf{Task 3 (ElGamal Digital Signature):} Using the provided 2048-bit prime $p$ and generator $g = 2$, generate an ElGamal keypair, compute the digital signature $(r, s)$ over the decimal hash of $m$, and verify its mathematical validity.
+\end{enumerate}
+
+\subsection{Hash Algorithm Selection ($k = 22$)}
+According to the assignment specification, the hash function index $i$ is determined from the student's order number $k = 22$ (corresponding to Variant 22 from Laboratory Work No.~2):
+\begin{equation}
+    i = (k \bmod 24) + 1 = (22 \bmod 24) + 1 = 23
+\end{equation}
+Looking up index $i = 23$ in both Task 2 and Task 3 tables:
+\begin{itemize}[leftmargin=*, noitemsep]
+    \item \textbf{Task 2 (RSA):} Index 23 corresponds to \textbf{Haval224,4}.
+    \item \textbf{Task 3 (ElGamal):} Index 23 corresponds to \textbf{Haval224,4}.
+\end{itemize}
+
+% ==============================================================================
+\section{Theoretical Foundations}
+
+\subsection{Cryptographic Hash Functions and Haval224,4}
+A cryptographic hash function $H: \{0,1\}^* \to \{0,1\}^L$ maps an arbitrary-length input message $m$ to a fixed-size digest of $L$ bits. A secure hash function must satisfy three core properties:
+\begin{enumerate}[leftmargin=*, noitemsep]
+    \item \textbf{Preimage Resistance (One-Wayness):} Given $h$, it is computationally infeasible to find any $m$ such that $H(m) = h$.
+    \item \textbf{Second-Preimage Resistance:} Given $m_1$, it is computationally infeasible to find $m_2 \neq m_1$ such that $H(m_1) = H(m_2)$.
+    \item \textbf{Collision Resistance:} It is computationally infeasible to find any distinct pair $(m_1, m_2)$ such that $H(m_1) = H(m_2)$.
+\end{enumerate}
+
+\textbf{HAVAL} (Zheng, Pieprzyk, Seberry, 1992) processes messages in 1024-bit blocks (thirty-two 32-bit words) across an 8-word (256-bit) internal state $D_0 \dots D_7$, supporting 3, 4, or 5 passes of 32 rounds each and output lengths of 128, 160, 192, 224, or 256 bits. For \textbf{Haval224,4}, 4 passes are executed using nonlinear Boolean functions $f_1, f_2, f_3, f_4$ (derived from 6-variable bent functions), and the final word $D_7$ is folded (tailored) across $D_0 \dots D_6$ to produce a 224-bit (28-byte, 56-hex-character) digest.
+
+\subsection{RSA Digital Signature Scheme}
+Let $h = \text{Dec}(H(m))$ be the integer hash digest with $0 < h < n$:
+\begin{enumerate}[leftmargin=*, noitemsep]
+    \item \textbf{Key Generation:} Select two large primes $p_1, q_1$; compute $n = p_1 \cdot q_1$ ($\ge 3072$ bits) and $\phi(n) = (p_1 - 1)(q_1 - 1)$. Choose $e$ with $\gcd(e, \phi(n)) = 1$ (standard $e = 65537$), and compute $d \equiv e^{-1} \pmod{\phi(n)}$.
+    \item \textbf{Signing:} Compute $s \equiv h^d \pmod n$.
+    \item \textbf{Verification:} Compute $h' \equiv s^e \pmod n$ and accept if and only if $h' = h$.
+\end{enumerate}
+
+\subsection{ElGamal Digital Signature Scheme}
+Given public prime $p$ (2048 bits) and generator $g = 2$:
+\begin{enumerate}[leftmargin=*, noitemsep]
+    \item \textbf{Key Generation:} Choose random private key $x \in \{2, \dots, p-2\}$ and compute public key $y \equiv g^x \pmod p$.
+    \item \textbf{Signing:} Choose a fresh ephemeral nonce $k \in \{2, \dots, p-2\}$ such that $\gcd(k, p - 1) = 1$. Compute:
+    \begin{equation}
+        r \equiv g^k \pmod p, \qquad s \equiv (h - x \cdot r) \cdot k^{-1} \pmod{p - 1}
+    \end{equation}
+    \item \textbf{Verification:} Verify $0 < r < p$ and $0 \le s < p - 1$, then check:
+    \begin{equation}
+        v_1 \equiv y^r \cdot r^s \pmod p \stackrel{?}{\equiv} g^h \pmod p \equiv v_2
+    \end{equation}
+\end{enumerate}
+\textbf{Proof of Correctness:} Since $s \cdot k \equiv h - x \cdot r \pmod{p - 1}$, by Fermat's Little Theorem ($g^{p-1} \equiv 1 \pmod p$):
+\begin{equation}
+    y^r \cdot r^s \equiv g^{xr} \cdot g^{ks} \equiv g^{xr + h - xr} \equiv g^h \pmod p
+\end{equation}
+
+% ==============================================================================
+\section{Message $m$ and Hash Computation (\texttt{Haval224,4})}
+
+\subsection{Plaintext Message $m$ from Laboratory Work No.~2}
+The message $m$ is the complete decrypted text recovered in Laboratory Work No.~2 (Variant 22, excerpt from David Kahn's \textit{The Codebreakers}, Chapter 12, 3,549 bytes):
+
+\begin{quote}\footnotesize\ttfamily\raggedright
+While Herbert Yardley may be the best known cryptologist, uncontestably the greatest is William Frederick Friedman. Unlike his contemporary, his eminence is due most emphatically to what he did. [...] A cardinal article of faith with him was that a well-executed sales campaign could put across almost anything.
+\end{quote}
+
+\subsection{Haval224,4 Digest and Hex-to-Decimal Conversion}
+\begin{enumerate}[leftmargin=*, noitemsep]
+    \item \textbf{Comment (Step 1 — Hashing):} Computing $\text{Haval224,4}(m)$ over the 3,549-byte UTF-8 message yields a 224-bit (56-hex-character) digest:
+    \begin{lstlisting}[style=wolframstyle, numbers=none]
+139fc97fb5cad857a7731b805508257e3a9664edc2d52d8f59b2ed49
+    \end{lstlisting}
+    \item \textbf{Comment (Step 2 — Hexadecimal to Decimal Conversion):} Per the laboratory note, the hex digest is converted to its decimal integer representation $h$ (compatible with \url{https://www.rapidtables.com/convert/number/hex-to-decimal.html} or Wolfram's \texttt{FromDigits[..., 16]}):
+    \begin{lstlisting}[style=wolframstyle, numbers=none]
+h = 2066666144052456724442138210687378238292587049318756103023005723977
+    \end{lstlisting}
+    The integer $h$ occupies 221 significant bits ($< 2^{224}$), which fits comfortably inside both the 3072-bit RSA modulus $n$ and the 2048-bit ElGamal prime $p$.
+\end{enumerate}
+
+% ==============================================================================
+\section{Task 2: RSA Digital Signature ($n \ge 3072$ bits)}
+
+\subsection{Step-by-Step Execution and Commentary}
+
+\paragraph{Step 1: Prime Selection ($p_1, q_1$)}
+Two distinct 1536-bit cryptographically random primes $p_1$ and $q_1$ were generated (using \texttt{RandomPrime[\{2\^{}1535, 2\^{}1536 - 1\}]} in Wolfram) so that their product $n$ reaches at least 3072 bits:
+\begin{lstlisting}[style=wolframstyle, numbers=none, caption={1536-bit RSA primes $p_1$ and $q_1$.}]
+p1 = 215879601424815256162175826188885648648575948865412342969495908382226578
+262405480427131229353601019190649500190396893407825156195719598599151217
+241195905416355193584472887069271561527973069678596167393043475419777647
+174097332405198127432445243711647825797752023807736911157576954316633569
+937087910867781049237748228793765637207857639337719222824183757467338499
+663017164502565775738523826189098203661117864506568703675384996547553978
+4175761243803830001546479689223
+
+q1 = 181719743753752918499283955692916631414826231095385850372072863557348548
+175751061229938246283752486152225108776759479874710479369053159209749874
+906213846607182022737651101341169009931135512566370117310636668755319032
+707911934171279250199807603535948125165889852261419390892361503854683297
+084599753833296720691417280654155844586436277171967636424135965198891930
+128883209096887457631135649817518408201848971821163800049149061887132571
+9656384898484153909172660935891
+\end{lstlisting}
+
+\paragraph{Step 2: Modulus $n$ and Euler's Totient $\phi(n)$}
+We compute $n = p_1 \cdot q_1$ and $\phi(n) = (p_1 - 1)(q_1 - 1)$. Using \texttt{IntegerLength[n, 2]}, we confirm that $n$ has exactly \textbf{3072 bits}, satisfying the mandatory requirement $n \ge 3072$ bits:
+\begin{lstlisting}[style=wolframstyle, numbers=none, caption={3072-bit RSA modulus $n$.}]
+n = 392295858525797417906864357518064421991884720126972193127586927954593530
+314316655093553740479298565650811227942786019021531691803181794548017911
+629761660534457994869782165673785165904064901558015907017075805114977184
+308085454083063338053474966043470611288885947799297818126498258304793273
+699094258196270558545721620841124773628305231262521655927648113018816568
+567939712260867627050703867018588557684933688795484818473659174951181898
+682246369899989290271381847282926147169984784602341362710790046911982648
+141500352511294751370474989009496127409073300547489344869098255536686700
+021864619990539850667777035466779119503929407720787659964922673609895516
+687348543685842760866628202590379111546227087722350775255276953242583767
+091686667298107120349213725387294050645972683799317334763457277512198074
+803601561197050817150847026593631583952263641203503308838092622143800151
+1190976941348563711762070352219450253857699783184666006602693
+\end{lstlisting}
+
+\paragraph{Step 3: Public Exponent $e$ and Private Exponent $d$}
+We select the standard Fermat prime $e = 65537 = 2^{16} + 1$. Since $\gcd(65537, \phi(n)) = 1$, the modular inverse $d = \texttt{PowerMod}[e, -1, \phi(n)]$ exists uniquely:
+\begin{lstlisting}[style=wolframstyle, numbers=none, caption={Private exponent $d \equiv e^{-1} \pmod{\phi(n)}$.}]
+e = 65537
+d = 621572576549411841790878357030010674575237031569720807091698225411675728
+029031561788220706034306774145600773754961322843521230401794368766745196
+509368003263776465008745900538105980247464781387374640045366000932896391
+634520859239594382157755778780749626565724961769368226105186065007091162
+868516223981884047170113571084156987557611962926289710415902162989973793
+125941982714626766451700406658990125120214752651527283066127053831129413
+295763660991728152063419000287131916415580168665796132263268567718670285
+497448270753563002289270448412602647281268618253827773367904523483442901
+146966807138267117661337734004634889308908030474139818053939458301588974
+436332994756157317884851771026229749618061848699140506383413468134974652
+522845451299732636031033518481851201183686216489794581615519958652320499
+981928074694255326501705813107910229989295959211112473103117488051579370
+674929166970974105715999827365533644056286313436084414244033
+\end{lstlisting}
+
+\paragraph{Step 4: Signature Generation ($s_{\text{RSA}} \equiv h^d \pmod n$)}
+The signer applies their private exponent $d$ to the decimal hash $h$ using \texttt{PowerMod[h, d, n]}:
+\begin{lstlisting}[style=wolframstyle, numbers=none, caption={Computed 3072-bit RSA digital signature $s_{\text{RSA}}$.}]
+sRSA = 280388600628481911708013863619195640096320024978262775825949350556472659
+022296041606225091039481378977167068259426895601854566951422966390445527
+770354854456919506722704365779930210109381807660900017883881761142696634
+286776460334961400036320323644735107838706848767102535877040718164505548
+247433325972383194105991151849732537276883832577880491015840626881213527
+503571788032888479494018253848127579681821070230676758148117736457750114
+020380460021257452181569138469034390556663348647030874778194039465444202
+583818567632190876122218301783722662554597060323410259816987494079744258
+243011759833093415867492097980496861967835255427619673959541237473232674
+067581026087084396023538166107046956892848775963829529458672764693441388
+365165953871513676258470228240614427432257746421120949193351569327780299
+828308652421327450002276329196017299202719018391433535622432367833633490
+0102477454003837834760506761467258236976055792417114072855093
+\end{lstlisting}
+
+\paragraph{Step 5: Signature Verification ($h' \equiv s_{\text{RSA}}^e \pmod n$)}
+The verifier raises $s_{\text{RSA}}$ to the public exponent $e = 65537$ modulo $n$ via \texttt{PowerMod[sRSA, e, n]}:
+\begin{lstlisting}[style=wolframstyle, numbers=none]
+hCheck = 2066666144052456724442138210687378238292587049318756103023005723977
+hCheck == h  (* Output: True *)
+\end{lstlisting}
+Because $h' = h$ bit-for-bit, the RSA digital signature is \textbf{VALID}, confirming authenticity, integrity, and non-repudiation.
+
+% ==============================================================================
+\section{Task 3: ElGamal Digital Signature ($p = 2048$-bit, $g = 2$)}
+
+\subsection{Step-by-Step Execution and Commentary}
+
+\paragraph{Step 1: Public Domain Parameters ($p, g$)}
+We use the exact 2048-bit prime $p$ and generator $g = 2$ specified in the laboratory manual:
+\begin{lstlisting}[style=wolframstyle, numbers=none, caption={2048-bit ElGamal prime $p$ and generator $g = 2$.}]
+g = 2
+p = 323170060713110073001535134778251633624880571334890751745884341392698068
+341362100027920563626401646854585563579353308169288290230805734726252735
+547424612457410262025279165729728627063003252634282131457669314142236542
+209411113486299916574782680342305530863490506355577122191878903327295696
+961297438562417412362372251973464026918557977679768230146253979330580152
+268587307611975324364674758554607150438968449403661304976978128542959586
+595975670512838521327844685229255045682728791137200989318739591433741758
+378260002780349731985520606075332341226032546840881200311059074842810039
+94966956119696956248629032338072839127039
+\end{lstlisting}
+
+\paragraph{Step 2: Private Key $x$ and Public Key $y$}
+A secret key $x \in \{2, \dots, p - 2\}$ is selected randomly via \texttt{RandomInteger}. Then the public key $y \equiv g^x \pmod p$ is computed using \texttt{PowerMod[g, x, p]}:
+\begin{lstlisting}[style=wolframstyle, numbers=none, caption={ElGamal private key $x$ and public key $y$.}]
+x = 303655631148472369654418437955933717463230964871474237268719580162594848
+914961283126700119157824101170510708110450990159449880183325716796451456
+105872614487951315244840090039017770561791861561322702582732330994456789
+658806763505469467297413843780553857986525096560886511156895145768678333
+179757701526294905335625723186132928335763611061030297622341415469079235
+125142982055505788337171238226096050873386112674855996295192219740700402
+623898580393671801830799426027569312901262880503205665645111112033550245
+581324556826458073724758940472234279492171114616554620171844771644617677
+24420180007054314482604487151224339888409
+
+y = 279661808730029360811382764330903000573338108658271733603343020154483636
+069569567436823086892343155573377803400538726860037640211060639297710193
+767312542362001292147103383866302112477344656136469795231359422703770504
+734798640567000673149411943428610049617579030966660987055173937331127806
+450059139947182557912028291466237500313688496159754914966601111918644832
+004335604082222312484013831045553190895687229538171817814130575782091908
+029931198428680817388879857253223227571425277232457105777855081232411080
+750514508773377475381930823569744989628384078709964216201895282269494605
+44587206176291454694806307100812989371902
+\end{lstlisting}
+
+\paragraph{Step 3: Ephemeral Nonce $k$ and Inverse $k^{-1} \bmod (p - 1)$}
+We select a fresh random ephemeral value $k \in \{2, \dots, p - 2\}$ satisfying $\gcd(k, p - 1) = 1$ (essential so that $k^{-1} \bmod (p - 1)$ exists, and never reused across messages to prevent private key recovery):
+\begin{lstlisting}[style=wolframstyle, numbers=none, caption={Ephemeral nonce $k$ and its modular inverse modulo $p - 1$.}]
+k = 265027069601164301301948903515204156562701919914391154079614461333960059
+737326773947880214548008170444497092970546304719296983932634065418644147
+069845915975812300228660951215222112079128603411955320843969567897596364
+073674577215787957395109743675247499985121728045687516058154458300049657
+574429403982501033924358058080900629652031431496356450571605584279014931
+521304523483905411298866772790076724328954074255669699202824261599522990
+552206566606380345771993408405051261190630929485929261370188197726494637
+014888050296331052806720434662434091766791117392663189808643290758260724
+8392818025597178375353568494063988828523
+
+kinv = 186838605240284095142267364701344611326075508263209597353754045891935654
+043588785543375725440226580921854425068881685113941633396128780751908142
+566587197759059378707430684694670848579260178698631569718286233162853470
+538697474083404135309667474095511011357835063602840075083448939550590690
+999805487611018757794719670724877191947647383975943739864596250450690661
+640699411080099585393437364083045310926150597756060918559539003158733004
+457102455310122248537570309899774834122278183721306356950680772877495419
+961548950294470504321875909415823696032257663841177537255049821407310731
+84974752759793532996099181769163444523607
+\end{lstlisting}
+
+\paragraph{Step 4: Signature Generation $(r, s)$}
+We compute $r = \texttt{PowerMod}[g, k, p]$ and $s = \texttt{Mod}[(h - x \cdot r) \cdot k_{\text{inv}}, p - 1]$:
+\begin{lstlisting}[style=wolframstyle, numbers=none, caption={ElGamal signature pair $(r, s)$.}]
+r = 718822567540457324593497090027024159902395165548950052687299754823429189
+860188469050635580232983847278417705648126803816001925840076046742819889
+245091873347964222612995907138098278718634511810707344626040618360108368
+071713047859567115747400985570578120809788400788425358574800637313990514
+868142858714023153887861148551183909376180253290546281702357381676181993
+385330223337527463553985551908855905057727432844646659076273211736321669
+451645136813748683580147032425047647828170516421712111172869474690341994
+338938402808158074017777312985263165954436038314890712442624845411089826
+8914380172161132694329699913361521725004
+
+s = 798580801548624674770456742867607550492625220567218873010115873799569963
+117179002298488691550254211469560932194174725476772332156765465886154120
+643187690274178011844142002395976308434911099967972741524855544136560448
+717032846418387058207521546278336912494338071090899235370942213816678507
+063752558239989702432286705171266770614062357273789465673472610831325253
+401917278668936196787680236813752316883819571941125136620985023299078008
+888070462431194620301892048477528329173793010842573563666649151609460723
+002132512921876532024276302477668842816115547513189003888859439762054633
+4275162420220714550249034487754922373265
+\end{lstlisting}
+
+\paragraph{Step 5: Signature Verification ($v_1 \stackrel{?}{=} v_2$)}
+The verifier checks $0 < r < p$ and $0 \le s < p - 1$, then evaluates $v_1 \equiv y^r \cdot r^s \pmod p$ and $v_2 \equiv g^h \pmod p$:
+\begin{lstlisting}[style=wolframstyle, numbers=none, caption={ElGamal verification comparison ($v_1 = v_2$).}]
+v1 = 281657631656879296120433576000846852276590129531793294017523095332193699
+538870039935078171049423969706606036069899672065621955931172040413732709
+068319804061789477127425200604713307270982811132256893727049492699552838
+657224357491958967466234359822500391329789884951126948964990456131231826
+331736411079767368764893696437724321558747414976048632687961782510508890
+719542100574735646350110346661704754035347109997140737024769986038434038
+447081140795500163388499873068179497446325713186886175251536714195969667
+277022594308346104196839092628594331806415373511283980407805001774346905
+56548403759260263789372271930721917789406
+
+v2 = 281657631656879296120433576000846852276590129531793294017523095332193699
+538870039935078171049423969706606036069899672065621955931172040413732709
+068319804061789477127425200604713307270982811132256893727049492699552838
+657224357491958967466234359822500391329789884951126948964990456131231826
+331736411079767368764893696437724321558747414976048632687961782510508890
+719542100574735646350110346661704754035347109997140737024769986038434038
+447081140795500163388499873068179497446325713186886175251536714195969667
+277022594308346104196839092628594331806415373511283980407805001774346905
+56548403759260263789372271930721917789406
+
+v1 == v2  (* Output: True *)
+\end{lstlisting}
+Both values $v_1$ and $v_2$ match identically across all 617 decimal digits, confirming that the ElGamal digital signature over $\text{Haval224,4}(m)$ is \textbf{VALID}.
+
+% ==============================================================================
+\section{Wolfram Language Source Code (\texttt{lab6\_wolfram.wl})}
+
+Listing~\ref{lst:wl} contains the complete, commented Wolfram Language script reproducing all calculations for Tasks 2 and 3.
+
+\lstinputlisting[style=wolframstyle, caption={Complete Wolfram script (\texttt{lab6\_wolfram.wl}).}, label={lst:wl}]{../lab6_wolfram.wl}
+
+% ==============================================================================
+\section{Conclusions}
+
+In Laboratory Work No.~6, we successfully designed, executed, and verified two asymmetric digital signature schemes over a cryptographic hash digest of the message $m$ from Laboratory Work No.~2:
+\begin{enumerate}[leftmargin=*, noitemsep]
+    \item \textbf{Hash Selection and Conversion:} Using $k = 22$, formula $i = (22 \bmod 24) + 1 = 23$ selected \textbf{Haval224,4}, producing a 224-bit digest converted to decimal integer $h$ ($221$ bits).
+    \item \textbf{RSA Digital Signature:} Generated a 3072-bit RSA keypair ($n = p_1 \cdot q_1$), signed $h$ using $s \equiv h^d \pmod n$, and verified $s^e \bmod n = h$.
+    \item \textbf{ElGamal Digital Signature:} Using the provided 2048-bit prime $p$ and $g = 2$, generated keys $(x, y)$, chose a coprime ephemeral nonce $k$, computed $(r, s)$, and verified $(y^r \cdot r^s) \bmod p \equiv g^h \pmod p$.
+\end{enumerate}
+
+\end{document}

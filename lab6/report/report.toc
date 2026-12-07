@@ -1,0 +1,27 @@
+\babel@toc {UKenglish}{}\relax 
+\contentsline {section}{\numberline {1}Introduction and Laboratory Requirements}{2}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Objectives}{2}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Hash Algorithm Selection ($k = 22$)}{2}{subsection.1.2}%
+\contentsline {section}{\numberline {2}Theoretical Foundations}{2}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Cryptographic Hash Functions and Haval224,4}{2}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}RSA Digital Signature Scheme}{3}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}ElGamal Digital Signature Scheme}{3}{subsection.2.3}%
+\contentsline {section}{\numberline {3}Message $m$ and Hash Computation (\texttt {Haval224,4})}{3}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Plaintext Message $m$ from Laboratory Work No.~2}{3}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Haval224,4 Digest and Hex-to-Decimal Conversion}{3}{subsection.3.2}%
+\contentsline {section}{\numberline {4}Task 2: RSA Digital Signature ($n \ge 3072$ bits)}{4}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Step-by-Step Execution and Commentary}{4}{subsection.4.1}%
+\contentsline {paragraph}{Step 1: Prime Selection ($p_1, q_1$)}{4}{subsection.4.1}%
+\contentsline {paragraph}{Step 2: Modulus $n$ and Euler's Totient $\phi (n)$}{4}{lstnumber.1.15}%
+\contentsline {paragraph}{Step 3: Public Exponent $e$ and Private Exponent $d$}{4}{lstnumber.2.13}%
+\contentsline {paragraph}{Step 4: Signature Generation ($s_{\text {RSA}} \equiv h^d \pmod n$)}{5}{lstnumber.3.14}%
+\contentsline {paragraph}{Step 5: Signature Verification ($h' \equiv s_{\text {RSA}}^e \pmod n$)}{5}{lstnumber.4.13}%
+\contentsline {section}{\numberline {5}Task 3: ElGamal Digital Signature ($p = 2048$-bit, $g = 2$)}{5}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Step-by-Step Execution and Commentary}{5}{subsection.5.1}%
+\contentsline {paragraph}{Step 1: Public Domain Parameters ($p, g$)}{5}{subsection.5.1}%
+\contentsline {paragraph}{Step 2: Private Key $x$ and Public Key $y$}{6}{lstnumber.5.10}%
+\contentsline {paragraph}{Step 3: Ephemeral Nonce $k$ and Inverse $k^{-1} \bmod (p - 1)$}{6}{lstnumber.6.19}%
+\contentsline {paragraph}{Step 4: Signature Generation $(r, s)$}{6}{lstnumber.7.19}%
+\contentsline {paragraph}{Step 5: Signature Verification ($v_1 \stackrel {?}{=} v_2$)}{7}{lstnumber.8.19}%
+\contentsline {section}{\numberline {6}Wolfram Language Source Code (\texttt {lab6\_wolfram.wl})}{7}{section.6}%
+\contentsline {section}{\numberline {7}Conclusions}{9}{section.7}%
